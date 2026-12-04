@@ -5,6 +5,7 @@ import {ApiError} from "../utils/ApiError.js"
 import {ApiResponse} from "../utils/ApiResponse.js"
 import {asyncHandler} from "../utils/asyncHandler.js"
 import {uploadOnCloudinary} from "../utils/cloudinary.js"
+import { updateAccountDetail } from "./user.controller.js"
 
 
 const getAllVideos = asyncHandler(async (req, res) => {
@@ -94,15 +95,102 @@ const updateVideo = asyncHandler(async (req, res) => {
     const { videoId } = req.params
     //TODO: update video details like title, description, thumbnail
 
+    const {title,description}=req.body
+
+    if(!isValidObjectId(videoId)){
+        throw new ApiError(400,"Invalid video Id")
+    }
+
+    const video=await Video.findById(videoId)
+
+    if(!video){
+        throw new ApiError(404,"video is not found")
+    }
+
+    if(video.owner.toString() !== req.user._id.toString()){
+        throw new ApiError(403,"unauthorized access")
+    }
+
+    updatedFields={}
+
+    if(title) updatedFields.title=title
+    if(description) updatedFields.description=description
+
+    const updatedVideo=await Video.findByIdAndUpdate(videoId,
+        {
+            $set: updatedFields
+        },
+        {new:true}
+    )
+
+    return res.status(200)
+    .json(new ApiResponse(200,updatedVideo,"video updated successfully"))
+
 })
 
 const deleteVideo = asyncHandler(async (req, res) => {
     const { videoId } = req.params
     //TODO: delete video
+    if(!isValidObjectId(videoId)){
+        throw new ApiError(400,"Invalid video Id")
+    }
+
+    const video=await Video.findById(videoId)
+
+    if(!video){
+        throw new ApiError(404,"video not found")
+    }
+
+    if(video.owner.toString() !== req.user._id.toString()){
+        throw new ApiError(403,"Unauthorized access")
+    }
+
+    await cloudinary.uploader.destroy(video.videoFile, {
+    resource_type: "video"
+    });
+
+    // Delete thumbnail from Cloudinary
+    await cloudinary.uploader.destroy(video.thumbnail);
+
+    await Video.findByIdAndDelete(videoId);
+
+     return res.status(200)
+    .json(new ApiResponse (200,{},"Video deleted successfully"))
+
 })
 
 const togglePublishStatus = asyncHandler(async (req, res) => {
     const { videoId } = req.params
+
+    if (!isValidObjectId(videoId)) {
+            throw new ApiError(400, "Invalid video ID")
+        }
+    
+    
+    
+    const video = await Video.findById(videoId)
+
+    if(!video) {
+        throw new ApiError(404, "Video Not Found")
+    }
+
+    if (video.owner.toString() !== req.user._id.toString()) {
+        throw new ApiError(403, "Unauthorized access")
+    }
+
+    video.isPublished = !video.isPublished
+    await video.save()
+
+    return res
+        .status(200)
+        .json(
+            new ApiResponse(
+                200, 
+                video,
+                `Video ${video.isPublished ? "Published" : "Unpublished"} Successfully`
+            )
+        )
+
 })
 
 export {
