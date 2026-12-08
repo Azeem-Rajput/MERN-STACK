@@ -76,7 +76,7 @@ const getAllVideos = asyncHandler(async (req, res) => {
     const result=await Video.aggregatePaginate(videoAggregate,options)
 
     return res.status(200)
-    .json(new ApiResponse(200,"Videos fetch successfully"))``
+    .json(new ApiResponse(200,"Videos fetch successfully"))
 })
 
 const publishAVideo = asyncHandler(async (req, res) => {
