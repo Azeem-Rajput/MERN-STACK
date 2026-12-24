@@ -1,5 +1,11 @@
 {
   "dependencies": {
+    "bcryptjs": "^3.0.3",
+    "react-email": "^6.11.23",
+    "resend": "^6.51.2",
     "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/bcryptjs": "^2.4.6"
   }
 }
